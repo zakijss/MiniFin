@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image"
+	"log"
 	"path/filepath"
 	"strings"
 
@@ -137,10 +138,10 @@ func (p *seasonPage) draw(a *app) {
 	if n := len(p.items); n > 0 {
 		sub = strings.TrimPrefix(sub+" · "+plural(n, "episode"), " · ")
 	}
-	hints := []ui.Hint{{Button: "A", Label: "Open"}, {Button: "START", Label: "Play"}, {Button: "X", Label: "Download"}}
+	hints := []ui.Hint{{Button: "A", Label: "Open"}, {Button: "START", Label: "Play"}}
 	if sel := p.list.Selected(); sel != nil && !a.offline {
 		// a toggle; the full "Mark watched" doesn't fit next to Download
-		hints = append(hints, ui.Hint{Button: "Y", Label: "Watched"})
+		hints = append(hints, ui.Hint{Button: "X", Label: "Download"}, ui.Hint{Button: "Y", Label: "Watched"})
 	}
 	top := s.StaticFrame(p.season.Name, sub, append(hints, ui.Hint{Button: "B", Label: "Back"})...)
 	area := listArea(top)
@@ -187,19 +188,86 @@ func (p *seasonPage) handle(a *app, ev ui.Event) bool {
 		return true
 	case ui.X:
 		if sel != nil && !a.offline {
-			it := sel.Value.(Item)
-			if dl, ok := a.dl.Get(it.ID); ok && dl.State != dlFailed && dl.State != dlDamaged {
-				a.scr.Notice(a.input, "Already downloading", "It's in Downloads, on Home.")
-				return true
-			}
-			a.dl.Remove(it.ID)
-			if err := a.dl.Add(it); err != nil {
+			added, err := a.queue(sel.Value.(Item))
+			switch {
+			case err != nil:
 				a.scr.Notice(a.input, "Can't download it", errText(err))
+			case !added:
+				a.scr.Notice(a.input, "Already downloading", "It's in Downloads, on Home.")
 			}
 		}
 		return true
 	}
 	return p.list.Handle(ev)
+}
+
+// queue downloads it unless it is on the card or on its way already; a
+// failed or damaged download of it starts over. added is false when there
+// was nothing to do.
+func (a *app) queue(it Item) (added bool, err error) {
+	if dl, ok := a.dl.Get(it.ID); ok && dl.State != dlFailed && dl.State != dlDamaged {
+		return false, nil
+	}
+	a.dl.Remove(it.ID)
+	return true, a.dl.Add(it)
+}
+
+// downloadSeason queues every episode of season not watched yet, oldest
+// first, until the card has no more room.
+func (a *app) downloadSeason(season Item) {
+	sid := season.SeriesID
+	if sid == "" {
+		sid = season.ParentThumbItemID
+	}
+	a.later(func() func() {
+		eps, err := a.c.Episodes(sid, season.ID)
+		return func() {
+			if err != nil {
+				a.failed(err)
+				if a.c.SignedIn() {
+					a.scr.Notice(a.input, "Can't download it", errText(err))
+				}
+				return
+			}
+			title, body := downloadEpisodes(a, eps)
+			a.scr.Notice(a.input, title, body)
+		}
+	})
+}
+
+// downloadEpisodes queues the episodes not watched yet and says how it
+// went, as a notice's title and text.
+func downloadEpisodes(a *app, eps []Item) (string, string) {
+	n, left := 0, 0
+	var need int64
+	var err error
+	for _, ep := range eps {
+		if ep.Played() {
+			continue
+		}
+		left++
+		var added bool
+		if added, err = a.queue(ep); err != nil {
+			break
+		}
+		if added {
+			n++
+			need += streamBytes(a.cfg.kbps(), ep.Runtime())
+		}
+	}
+	switch {
+	case left == 0:
+		return "Nothing to download", "You've watched every episode of this season."
+	case n == 0 && err != nil:
+		return "Can't download it", errText(err)
+	case n == 0:
+		return "Already downloading", "Every episode you haven't watched is in Downloads, on Home."
+	}
+	body := plural(n, "episode") + ", about " + sizeText(need) + ". They're in Downloads, on Home."
+	if err != nil {
+		body = plural(n, "episode") + " queued, about " + sizeText(need) + ". The rest don't fit: " + errText(err)
+	}
+	return "Downloading the season", body
 }
 
 // ---- search ----
@@ -383,11 +451,10 @@ func (p *downloadsPage) draw(a *app) {
 		sub += " · " + sizeText(free) + " free"
 	}
 	title := "Downloads"
-	hints := []ui.Hint{{Button: "A", Label: "Play"}, {Button: "Y", Label: "Pause"}, {Button: "X", Label: "Delete"}, {Button: "B", Label: "Back"}}
+	hints := p.hints(a)
 	if p.offline {
 		title = "Offline"
 		sub = "Can't reach " + a.serverLabel()
-		hints = []ui.Hint{{Button: "A", Label: "Play"}, {Button: "Y", Label: "Retry"}, {Button: "X", Label: "Delete"}, {Button: "START", Label: "Settings"}, {Button: "B", Label: "Exit"}}
 	}
 	top := s.StaticFrame(title, sub, hints...)
 	area := listArea(top)
@@ -399,9 +466,81 @@ func (p *downloadsPage) draw(a *app) {
 	case len(p.list.Items) == 0 && p.offline:
 		drawMessage(s, area, "Nothing is downloaded. Videos you download (on a video's page) play here without the network.", ui.Muted)
 	case len(p.list.Items) == 0:
-		drawMessage(s, area, "Nothing yet. Download a video from its page, or a whole season with X on its episodes.", ui.Muted)
+		drawMessage(s, area, "Nothing yet. Download a video from its page, or a season with X on its show's page.", ui.Muted)
 	default:
 		p.list.Draw(s, area)
+	}
+}
+
+// hints are the footer for the selected download: A plays a finished one
+// (online it opens an unfinished one's page), Y pauses or goes on.
+func (p *downloadsPage) hints(a *app) []ui.Hint {
+	var dl Download
+	ok := false
+	if sel := p.list.Selected(); sel != nil {
+		dl, ok = a.dl.Get(sel.Value.(string))
+	}
+	var hints []ui.Hint
+	switch {
+	case ok && dl.State == dlDone:
+		hints = append(hints, ui.Hint{Button: "A", Label: "Play"})
+	case ok && !p.offline:
+		hints = append(hints, ui.Hint{Button: "A", Label: "Open"})
+	}
+	switch {
+	case p.offline:
+		hints = append(hints, ui.Hint{Button: "Y", Label: "Retry"})
+	case ok && (dl.State == dlQueued || dl.State == dlRunning):
+		hints = append(hints, ui.Hint{Button: "Y", Label: "Pause"})
+	case ok && dl.State == dlPaused:
+		hints = append(hints, ui.Hint{Button: "Y", Label: "Resume"})
+	case ok && dl.State == dlFailed:
+		hints = append(hints, ui.Hint{Button: "Y", Label: "Retry"})
+	}
+	if ok {
+		hints = append(hints, ui.Hint{Button: "X", Label: "Delete"})
+	}
+	if p.offline {
+		return append(hints, ui.Hint{Button: "START", Label: "Settings"}, ui.Hint{Button: "B", Label: "Exit"})
+	}
+	if len(watchedDownloads(a)) > 0 {
+		if len(hints) > 0 && hints[0].Label == "Open" { // five don't fit; A still opens it
+			hints = hints[1:]
+		}
+		hints = append(hints, ui.Hint{Button: "START", Label: "Clear watched"})
+	}
+	return append(hints, ui.Hint{Button: "B", Label: "Back"})
+}
+
+// watchedDownloads are the finished downloads already watched.
+func watchedDownloads(a *app) []Download {
+	var out []Download
+	for _, dl := range a.dl.List() {
+		if dl.State == dlDone && dl.Played {
+			out = append(out, dl)
+		}
+	}
+	return out
+}
+
+// clearWatched deletes the watched downloads, once asked.
+func (p *downloadsPage) clearWatched(a *app) {
+	done := watchedDownloads(a)
+	if len(done) == 0 {
+		return
+	}
+	var n int64
+	for _, dl := range done {
+		n += dl.Bytes()
+	}
+	if !a.scr.Confirm(a.input, "Delete the watched downloads?",
+		plural(len(done), "video")+", "+sizeText(n)+" on the card. They can be downloaded again.", "Delete") {
+		return
+	}
+	for _, dl := range done {
+		if err := a.dl.Remove(dl.ID); err != nil {
+			log.Printf("download %s: %v", dl.ID, err)
+		}
 	}
 }
 
@@ -448,8 +587,10 @@ func (p *downloadsPage) handle(a *app, ev ui.Event) bool {
 	case ui.Start:
 		if p.offline {
 			a.push(newSettingsPage())
-			return true
+		} else {
+			p.clearWatched(a)
 		}
+		return true
 	}
 	return p.list.Handle(ev)
 }

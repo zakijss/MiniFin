@@ -152,13 +152,16 @@ func (p *libraryPage) fetchPage(a *app, pg int) {
 	})
 }
 
-// prune keeps the libKeep items nearest the selection.
+// prune keeps the pages nearest the selection, at most libKeep items.
+// Whole pages go: fetchAround takes a page whose first item is here as
+// fetched, so a page cut in half would never fill in again.
 func (p *libraryPage) prune() {
 	if len(p.items) <= libKeep {
 		return
 	}
+	cur, keep := p.sel/libPage, (libKeep/libPage-1)/2
 	for i := range p.items {
-		if i < p.sel-libKeep/2 || i > p.sel+libKeep/2 {
+		if pg := i / libPage; pg < cur-keep || pg > cur+keep {
 			delete(p.items, i)
 		}
 	}

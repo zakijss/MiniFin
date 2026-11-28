@@ -16,7 +16,7 @@ An unofficial [Jellyfin](https://jellyfin.org) client for movies and shows on a 
 - Home has rails for Continue Watching, Next Up, Recently Added and your libraries. Libraries open as a poster grid that only fetches the posters near the selection, so a library of 20,000 opens as fast as one of 20.
 - The server transcodes to what the device decodes smoothly: H.264 up to 640x480 at 30 frames a second, with AAC stereo, at 0.6, 1.2 (the default) or 2 Mbit/s (about 320, 590 or 950 MB an hour).
 - Continue Watching stays in step with the server, and the next episode starts after a 10-second countdown with the audio and subtitle languages you picked.
-- **Download** on a video's page keeps it on the card to watch offline; an interrupted download goes on where it stopped. When the server can't be reached MiniFin opens to the downloads, and positions from offline viewing go to the server the next time it answers.
+- **Download** on a video's page keeps it on the card to watch offline, and a season downloads in one go; an interrupted download goes on where it stopped. When the server can't be reached MiniFin opens to the downloads, and positions from offline viewing go to the server the next time it answers.
 
 ## Install
 
@@ -32,6 +32,7 @@ The first start looks for servers (Jellyfin's discovery broadcast on the Wi-Fi, 
 - On Home, **Y** reloads the rails and **X** searches.
 - In a library, **L2**/**R2** jump to the previous or next letter, **Y** changes the order and **X** hides what you've watched.
 - On a video's page, **Left**/**Right** change the audio and subtitle tracks, **Y** shows the whole overview and **X** marks it watched or unwatched on the server (which clears where you were in it). **Y** does the same on a season's episodes, and **X** there downloads one.
+- On a show's page, **X** on a season downloads every episode you haven't watched, as many as the card has room for. On Downloads, **START** deletes the ones you've watched.
 - During the next-episode countdown, **A** plays it at once and **B** stops.
 
 Videos play in minifin-player, MiniFin's own player, which uses the device's hardware decoder and can seek within a stream (the server starts a new transcode at that point). If it can't start, MiniFin uses Onion's ffplay and says so; the video's page shows which player played it last, in hardware or software. Picture-based subtitles (PGS, VobSub), and every subtitle under ffplay, are drawn into the picture by the server.

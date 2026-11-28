@@ -116,6 +116,8 @@ func TestScreens(t *testing.T) {
 	page("minifin-episode", ep)
 	sh := newDetail(a, f.byID["sh1"])
 	page("minifin-show", sh)
+	sh.list.Sel = 2
+	shoot(t, a, dir, "minifin-show-season", func() { sh.draw(a) })
 	se := newSeason(a, f.byID["se2"])
 	page("minifin-season", se)
 	sp := &searchPage{query: "orbit", th: 44}
@@ -151,6 +153,11 @@ func TestScreens(t *testing.T) {
 	a.dl.mu.Unlock()
 	a.dl.SetPosition("m3", 50, false)
 	page("minifin-downloads", newDownloadsPage(false))
+	a.dl.SetPosition("m3", 0, true)
+	watched := newDownloadsPage(false)
+	watched.list.Sel = 3
+	page("minifin-downloads-watched", watched)
+	a.dl.SetPosition("m3", 50, false)
 	a.offline = true
 	page("minifin-offline", newDownloadsPage(true))
 	a.offline = false
@@ -169,6 +176,12 @@ func TestScreens(t *testing.T) {
 	// messages
 	shoot(t, a, dir, "minifin-starting", func() { a.scr.Alert("Starting the video", "Asking Jellyfin on homeserver to prepare it…") })
 	shoot(t, a, dir, "minifin-signed-out", func() { a.scr.Alert("Signed out", errSignedOut.Error(), "OK") })
+	shoot(t, a, dir, "minifin-season-download", func() {
+		a.scr.Alert("Downloading the season", "2 episodes, about 884 MB. They're in Downloads, on Home.", "OK")
+	})
+	shoot(t, a, dir, "minifin-clear-watched", func() {
+		a.scr.Alert("Delete the watched downloads?", "3 videos, 1.2 GB on the card. They can be downloaded again.", "Delete", "Back")
+	})
 	shoot(t, a, dir, "minifin-no-space", func() {
 		a.scr.Alert("Can't download it", errText(errors.New("it needs about 1.3 GB and the card has 420 MB free. Free some space or pick a lower quality")), "OK")
 	})

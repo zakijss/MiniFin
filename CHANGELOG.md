@@ -6,6 +6,22 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- X on a season's row of a show's page downloads the episodes you haven't watched, oldest first, as many as the card has room for.
+- START on Downloads deletes the downloads you've watched, after asking.
+
+### Changed
+
+- The Downloads footer names what the buttons do to the selected download: Play for a finished one, Pause, Resume or Retry for the others, and nothing but Back when the list is empty.
+- A video's page shows Y About only when it has an overview, the overview shows Scroll only when it doesn't fit, and a season's episodes show X Download only online.
+- MiniDeck 1.3.1, with Mozilla's root certificates as of 23 November 2026.
+
+### Fixed
+
+- Scrolling far through a big library could leave posters as empty boxes that never loaded: memory was freed in the middle of a page, and the rest of that page was never fetched again. Whole pages are freed now.
+- Positions from offline viewing were dropped when the server had signed MiniFin out or failed on its side. They are kept until the server takes them; only one for a video the server no longer has is dropped.
+
 ## [1.2.0] - 2026-11-19
 
 ### Added

@@ -205,9 +205,16 @@ func (p *detailPage) draw(a *app) {
 	if kind == "" {
 		kind = "Video"
 	}
-	hints := []ui.Hint{{Button: "A", Label: "Select"}, {Button: "Y", Label: "About"}}
+	p.list.Items = p.rows(a)
+	hints := []ui.Hint{{Button: "A", Label: "Select"}}
+	if p.it.Overview != "" {
+		hints = append(hints, ui.Hint{Button: "Y", Label: "About"})
+	}
 	if p.it.IsPlayable() && !a.offline {
 		hints = append(hints, ui.Hint{Button: "X", Label: markLabel(p.it)})
+	}
+	if _, ok := p.selectedSeason(); ok && !a.offline {
+		hints = append(hints, ui.Hint{Button: "X", Label: "Download season"})
 	}
 	top := s.StaticFrame(kind, "", append(hints, ui.Hint{Button: "B", Label: "Back"})...)
 	// the poster
@@ -257,7 +264,6 @@ func (p *detailPage) draw(a *app) {
 		y += 4
 	}
 	// the list at the bottom, the overview in what's left
-	p.list.Items = p.rows(a)
 	n := min(len(p.list.Items), 4)
 	if p.it.Type == "Series" {
 		n = min(len(p.list.Items), 3)
@@ -301,7 +307,12 @@ func (p *detailPage) handle(a *app, ev ui.Event) bool {
 		p.playNow(a, false)
 		return true
 	case ui.X:
-		if p.it.IsPlayable() && !a.offline {
+		if a.offline {
+			return true
+		}
+		if season, ok := p.selectedSeason(); ok {
+			a.downloadSeason(season)
+		} else if p.it.IsPlayable() {
 			a.markPlayed(p.it, !p.it.Played())
 		}
 		return true
@@ -331,6 +342,16 @@ func (p *detailPage) handle(a *app, ev ui.Event) bool {
 		return true
 	}
 	return p.list.Handle(ev)
+}
+
+// selectedSeason is the season row selected on a show's page.
+func (p *detailPage) selectedSeason() (Item, bool) {
+	if sel := p.list.Selected(); sel != nil {
+		if s, ok := sel.Value.(Item); ok {
+			return s, true
+		}
+	}
+	return Item{}, false
 }
 
 // playNow plays the item (from the start when restart is set).
@@ -412,15 +433,22 @@ type textPage struct {
 	title string
 	text  string
 	first int
+	hints []ui.Hint
 }
 
 func (t *textPage) busy() bool { return false }
 
 func (t *textPage) draw(a *app) {
 	s := a.scr
-	top := s.StaticFrame(t.title, "", ui.Hint{Button: "UP/DOWN", Label: "Scroll"}, ui.Hint{Button: "B", Label: "Back"})
 	lines := ui.Wrap(ui.Body, t.text, ui.W-60)
 	lh := ui.LineHeight(ui.Body)
+	if t.hints == nil { // Scroll only for a text that doesn't fit
+		t.hints = []ui.Hint{{Button: "B", Label: "Back"}}
+		if top := s.StaticFrame(t.title, "", t.hints...); len(lines) > (contentBottom-top-8)/lh {
+			t.hints = append([]ui.Hint{{Button: "UP/DOWN", Label: "Scroll"}}, t.hints...)
+		}
+	}
+	top := s.StaticFrame(t.title, "", t.hints...)
 	fit := (contentBottom - top - 8) / lh
 	t.first = max(0, min(t.first, len(lines)-fit))
 	r := image.Rect(20, top, ui.W-20, contentBottom-4)

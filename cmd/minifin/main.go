@@ -498,10 +498,14 @@ func (p *pending) add(id string, pos float64, played bool) {
 	m := p.load()
 	m[id] = pendingEntry{pos, played}
 	b, _ := json.Marshal(m)
-	atomicfile.Write(p.path, b, 0644)
+	if err := atomicfile.Write(p.path, b, 0644); err != nil {
+		log.Printf("pending position for %s: %v", id, err)
+	}
 }
 
-// flush tells the server, and forgets what it took.
+// flush tells the server, and forgets what it took, or what it refused
+// for good (the item is gone). A position stays while the server can't be
+// reached, has signed MiniFin out, or fails on its side.
 func (p *pending) flush(c *Client) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -511,16 +515,20 @@ func (p *pending) flush(c *Client) {
 	}
 	for id, e := range m {
 		if err := c.SetUserData(id, e.Pos, e.Played); err != nil {
-			if isOffline(err) {
-				return
-			}
 			log.Printf("pending position for %s: %v", id, err)
+			if isOffline(err) || errors.Is(err, errSignedOut) {
+				break // the rest would fail the same way
+			}
+			if s := statusOf(err); s < 400 || s >= 500 {
+				continue
+			}
 		}
 		delete(m, id)
 	}
 	b, _ := json.Marshal(m)
-	atomicfile.Write(p.path, b, 0644)
-	log.Printf("sent the positions of videos watched offline")
+	if err := atomicfile.Write(p.path, b, 0644); err != nil {
+		log.Printf("pending positions: %v", err)
+	}
 }
 
 // sync makes sure the card has written what MiniFin saved (FAT on an SD

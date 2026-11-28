@@ -441,6 +441,34 @@ func TestLibraryPagingAndLetters(t *testing.T) {
 	}
 }
 
+// Pruning drops whole pages: a page whose first item stays has all of
+// them, or the grid would wait for items that are never fetched again.
+func TestLibraryPruneWholePages(t *testing.T) {
+	p := &libraryPage{items: map[int]Item{}, total: 2000}
+	for i := 0; i < 12*libPage; i++ {
+		p.items[i] = Item{ID: thousands(i)}
+	}
+	p.sel = 330
+	p.prune()
+	if len(p.items) > libKeep {
+		t.Fatalf("kept %d items", len(p.items))
+	}
+	for pg := 0; pg < 12; pg++ {
+		n := 0
+		for i := pg * libPage; i < (pg+1)*libPage; i++ {
+			if _, ok := p.items[i]; ok {
+				n++
+			}
+		}
+		if n != 0 && n != libPage {
+			t.Fatalf("page %d kept %d of %d items", pg, n, libPage)
+		}
+	}
+	if _, ok := p.items[p.sel]; !ok {
+		t.Fatal("the selection's page went")
+	}
+}
+
 // bigLibrary is n movies with names across the alphabet.
 func bigLibrary(n int) []Item {
 	words := []string{"Arrow", "Beacon", "Cinder", "Delta", "Echo", "Fable", "Granite", "Harbor", "Iris", "Juniper",

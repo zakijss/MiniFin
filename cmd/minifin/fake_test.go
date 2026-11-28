@@ -265,9 +265,17 @@ func (f *fakeJellyfin) serve(w http.ResponseWriter, r *http.Request) {
 		f.mu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
 	case strings.HasPrefix(path, "/UserItems/") && strings.HasSuffix(path, "/UserData"):
+		id := strings.Split(path, "/")[2]
 		f.mu.Lock()
-		f.userData[strings.Split(path, "/")[2]] = body
+		_, known := f.byID[id]
+		if known {
+			f.userData[id] = body
+		}
 		f.mu.Unlock()
+		if !known {
+			http.NotFound(w, r)
+			return
+		}
 		writeJSON(w, map[string]any{"PlaybackPositionTicks": body["PlaybackPositionTicks"]})
 	default:
 		http.NotFound(w, r)

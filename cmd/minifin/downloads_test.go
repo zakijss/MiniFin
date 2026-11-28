@@ -271,3 +271,143 @@ func TestOfflineMode(t *testing.T) {
 		t.Fatal("pending not cleared")
 	}
 }
+
+// Positions from offline viewing stay while the server has signed MiniFin
+// out; one for an item the server no longer has is dropped.
+func TestPendingKeptWhenSignedOut(t *testing.T) {
+	f := newFakeJellyfin(t)
+	a, _ := testApp(t, f)
+	a.pend.add("m3", 45, false)
+	a.pend.add("gone", 10, false)
+	a.c.SetLogin(f.URL(), "revoked", "user-1")
+	a.pend.flush(a.c)
+	if n := len(a.pend.load()); n != 2 {
+		t.Fatalf("signed out: %d positions kept, want 2", n)
+	}
+	a.c.SetLogin(f.URL(), f.token, "user-1")
+	a.pend.flush(a.c)
+	if m := a.pend.load(); len(m) != 0 {
+		t.Fatalf("still pending: %v", m)
+	}
+	f.mu.Lock()
+	ud := f.userData["m3"]
+	f.mu.Unlock()
+	if ud == nil {
+		t.Fatal("the server never got m3's position")
+	}
+}
+
+// X on a season's row of a show's page queues the episodes not watched
+// yet; asked again, it has nothing more to do.
+func TestDownloadSeason(t *testing.T) {
+	f := newFakeJellyfin(t)
+	a, in := testApp(t, f)
+	a.push(newHome(a))
+	d := newDetail(a, f.byID["sh1"])
+	a.push(d)
+	a.pump(t, func() bool { return !d.loading })
+	d.list.Sel = 2 // Season 2: ep1 watched, ep2 and ep3 not
+	if s, ok := d.selectedSeason(); !ok || s.ID != "se2" {
+		t.Fatalf("selected %v %v", s.ID, ok)
+	}
+	in <- ui.Event{Button: ui.B, Pressed: true} // closes the notice
+	press(a, ui.X)
+	a.pump(t, func() bool { return len(in) == 0 })
+	for id, want := range map[string]bool{"ep1": false, "ep2": true, "ep3": true} {
+		if _, ok := a.dl.Get(id); ok != want {
+			t.Errorf("%s queued: %v, want %v", id, ok, want)
+		}
+	}
+	eps, _ := a.c.Episodes("sh1", "se2")
+	if title, _ := downloadEpisodes(a, eps); title != "Already downloading" {
+		t.Errorf("again: %q", title)
+	}
+	if title, _ := downloadEpisodes(a, eps[:1]); title != "Nothing to download" {
+		t.Errorf("all watched: %q", title)
+	}
+	// a card with room for one more episode, and none after it
+	a.dl.Remove("ep2")
+	a.dl.Remove("ep3")
+	a.dl.free = func(string) int64 { return reserve + streamBytes(1200, 2700) + 1<<20 }
+	title, body := downloadEpisodes(a, eps)
+	if _, ok := a.dl.Get("ep3"); title != "Downloading the season" || !strings.HasPrefix(body, "1 episode queued") || ok {
+		t.Errorf("card full: %q %q (ep3 queued %v)", title, body, ok)
+	}
+}
+
+// START on Downloads deletes the watched ones, after asking.
+func TestClearWatched(t *testing.T) {
+	f := newFakeJellyfin(t)
+	a, in := testApp(t, f)
+	for _, it := range []Item{f.byID["m2"], f.byID["m3"], f.byID["m4"]} {
+		if err := a.dl.Add(it); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.dl.mu.Lock()
+	a.dl.list["m2"].State, a.dl.list["m2"].Played = dlDone, true
+	a.dl.list["m3"].State = dlDone
+	a.dl.list["m4"].Played = true // queued: stays
+	a.dl.mu.Unlock()
+	p := newDownloadsPage(false)
+	a.push(p)
+	p.draw(a)
+	if !hasHint(p.hints(a), "START", "Clear watched") {
+		t.Fatalf("footer %v", p.hints(a))
+	}
+	in <- ui.Event{Button: ui.B, Pressed: true} // no: nothing goes
+	press(a, ui.Start)
+	if len(a.dl.List()) != 3 {
+		t.Fatal("deleted without a yes")
+	}
+	in <- ui.Event{Button: ui.A, Pressed: true}
+	press(a, ui.Start)
+	if _, ok := a.dl.Get("m2"); ok {
+		t.Fatal("the watched download is still there")
+	}
+	if len(a.dl.List()) != 2 {
+		t.Fatalf("left %d downloads", len(a.dl.List()))
+	}
+	if hasHint(p.hints(a), "START", "Clear watched") {
+		t.Fatal("Clear watched with nothing watched")
+	}
+}
+
+// The Downloads footer names what the buttons do to the selected one.
+func TestDownloadsHints(t *testing.T) {
+	f := newFakeJellyfin(t)
+	a, _ := testApp(t, f)
+	p := newDownloadsPage(false)
+	p.draw(a)
+	if h := p.hints(a); len(h) != 1 || h[0].Label != "Back" {
+		t.Fatalf("empty: %v", h)
+	}
+	a.dl.Add(f.byID["m3"])
+	for state, want := range map[string]string{dlQueued: "Pause", dlPaused: "Resume", dlFailed: "Retry", dlDone: ""} {
+		a.dl.mu.Lock()
+		a.dl.list["m3"].State = state
+		a.dl.mu.Unlock()
+		p.draw(a)
+		got := ""
+		for _, h := range p.hints(a) {
+			if h.Button == "Y" {
+				got = h.Label
+			}
+		}
+		if got != want {
+			t.Errorf("%s: Y %q, want %q", state, got, want)
+		}
+		if play := hasHint(p.hints(a), "A", "Play"); play != (state == dlDone) {
+			t.Errorf("%s: A Play %v", state, play)
+		}
+	}
+}
+
+func hasHint(hints []ui.Hint, button, label string) bool {
+	for _, h := range hints {
+		if h.Button == button && h.Label == label {
+			return true
+		}
+	}
+	return false
+}
