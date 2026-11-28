@@ -15,7 +15,7 @@ All notable changes are listed here. The format follows
 
 - The Downloads footer names what the buttons do to the selected download: Play for a finished one, Pause, Resume or Retry for the others, and nothing but Back when the list is empty.
 - A video's page shows Y About only when it has an overview, the overview shows Scroll only when it doesn't fit, and a season's episodes show X Download only online.
-- MiniDeck 1.3.1, with Mozilla's root certificates as of 23 November 2026.
+- MiniDeck 1.3.2, with Mozilla's root certificates as of 23 November 2026.
 
 ### Fixed
 
