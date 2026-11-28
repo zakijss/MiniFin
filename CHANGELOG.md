@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-28
+
 ### Added
 
 - X on a season's row of a show's page downloads the episodes you haven't watched, oldest first, as many as the card has room for.
@@ -95,7 +97,8 @@ All notable changes are listed here. The format follows
 - Downloads for offline viewing, with a free-space check, going on from the last keyframe after an interruption, and an offline view of them when the server can't be reached.
 - Settings for the server and account, streaming quality, the subtitle default, the downloads folder, the player and Appearance.
 
-[Unreleased]: https://github.com/zakijss/MiniFin/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/zakijss/MiniFin/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/zakijss/MiniFin/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/zakijss/MiniFin/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/zakijss/MiniFin/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/zakijss/MiniFin/compare/v1.0.4...v1.1.0
