@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-07
+
 ### Added
 
 - Settings > Picture: Fill makes the picture fill the screen and cuts off its edges, so a 4:3 show stored in a 16:9 file (or a film with bars of its own) has no black frame round it. Fit, the default, shows the whole picture. It needs minifin-player; ffplay always fits. ([#1](https://github.com/zakijss/MiniFin/issues/1))
@@ -106,7 +108,8 @@ All notable changes are listed here. The format follows
 - Downloads for offline viewing, with a free-space check, going on from the last keyframe after an interruption, and an offline view of them when the server can't be reached.
 - Settings for the server and account, streaming quality, the subtitle default, the downloads folder, the player and Appearance.
 
-[Unreleased]: https://github.com/zakijss/MiniFin/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/zakijss/MiniFin/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/zakijss/MiniFin/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/zakijss/MiniFin/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/zakijss/MiniFin/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/zakijss/MiniFin/compare/v1.1.0...v1.1.1
