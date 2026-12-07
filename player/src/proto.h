@@ -18,6 +18,7 @@ typedef struct {
     int audio_cur;     /* --audio-current: the one playing, from 0 */
     const char *subs;  /* --subs: subtitle choices, "|" between them (SELECT) */
     int subs_cur;      /* --subs-current */
+    int fill;          /* --aspect fill: crop to fill the screen (else fit) */
 } Args;
 
 /* Parses argv. Returns 0, or -1 with a message in err. Unknown options

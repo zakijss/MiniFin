@@ -13,6 +13,7 @@ same clips takes 48 to 55%, and real films at 1.2 Mbit/s take more (MiyooFin's c
 ```
 minifin-player --url URL|PATH [--start S] [--title TEXT] [--sub FILE.srt] [--duration D]
                [--next TITLE] [--prev TITLE] [--audio 'A|B' --audio-current I] [--subs 'Off|A' --subs-current I]
+               [--aspect fit|fill]
 ```
 
 - `--url`: an `http://` URL (MiniFin's local relay) or a file path. MPEG-TS with H.264 and AAC is
@@ -28,6 +29,8 @@ minifin-player --url URL|PATH [--start S] [--title TEXT] [--sub FILE.srt] [--dur
   those buttons say there is none.
 - `--audio`, `--subs`: the audio tracks and the subtitle choices, `|` between names, with the
   one playing (from 0) in `--audio-current` and `--subs-current`. X and SELECT step through them.
+- `--aspect fill`: the picture fills the screen and its edges are cut off, for a 4:3 show in a
+  16:9 file or the reverse. The default, `fit`, shows all of it with bars.
 - Unknown options are skipped with a note on stderr, so a newer app doesn't make the player fail.
 
 Run it with Onion's library path. `LD_PRELOAD=/mnt/SDCARD/miyoo/lib/libpadsp.so` is fine, but

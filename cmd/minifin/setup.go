@@ -554,9 +554,13 @@ func (p *settingsPage) rows(a *app) []ui.Item {
 	default:
 		player.Sub, player.Tint = "No minifin-player: ffplay", ui.Faint
 	}
+	aspect := ui.Item{Label: "Picture", Icon: "eye", Detail: "Fit", Sub: "The whole picture, with bars"}
+	if a.cfg.Aspect == "fill" {
+		aspect.Detail, aspect.Sub = "Fill", "Fills the screen, edges cut off"
+	}
 	return []ui.Item{
 		{Label: "Server", Sub: server, Icon: "server", Chevron: true, Value: "server"},
-		quality, subs, where, player,
+		quality, subs, aspect, where, player,
 		{Label: "Clear pictures", Sub: "Posters kept on the card; they download again", Icon: "cross", Value: "pictures"},
 		ui.AppearanceItem(),
 	}
@@ -612,6 +616,13 @@ func (p *settingsPage) handle(a *app, ev ui.Event) bool {
 			a.cfg.Downloads = "videos"
 		}
 		a.dl.SetDir(a.cfg.downloadDir(a.dir))
+	case "Picture":
+		if a.cfg.Aspect == "fill" {
+			a.cfg.Aspect = ""
+		} else {
+			a.cfg.Aspect = "fill"
+		}
+		a.pl.aspect = a.cfg.Aspect
 	case "Video player":
 		if a.cfg.Player == "ffplay" {
 			a.cfg.Player = ""
@@ -661,9 +672,15 @@ func (a *app) account() {
 			log.Printf("sign out: %v", err)
 		}
 		a.sec["token"] = ""
-		secrets.Save(filepath.Join(a.dir, "secrets.enc"), a.sec)
+		if err := secrets.Save(filepath.Join(a.dir, "secrets.enc"), a.sec); err != nil {
+			// the old token stays on the card: say so rather than look signed out
+			a.scr.Notice(a.input, "Couldn't sign out", "The sign-in is still on the card. "+errText(err))
+			return
+		}
 		a.cfg.UserID = ""
-		saveSettings(a.dir, &a.cfg)
+		if err := saveSettings(a.dir, &a.cfg); err != nil {
+			log.Printf("sign out: settings: %v", err)
+		}
 		a.c.SetLogin(a.cfg.Server, "", "")
 	}
 	if a.setup(false) {

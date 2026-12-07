@@ -1,7 +1,7 @@
 /* minifin-player: plays one MPEG-TS (H.264 + AAC) stream or file on the
  * Miyoo Mini Plus with the SoC's video decoder, for MiniFin.
  *
- *   minifin-player --url URL|PATH [--start S] [--title T] [--sub FILE.srt] [--duration D]
+ *   minifin-player --url URL|PATH [--start S] [--title T] [--sub FILE.srt] [--duration D] [--aspect fit|fill]
  *
  * stdout: dur, decoder, pos, paused, end, quit, error lines (see README).
  * Copyright (C) 2026 Zaki. GPL-2.0-or-later. */
@@ -59,7 +59,7 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IOLBF, 0);
     if (args_parse(argc, argv, &a, err, sizeof err) < 0) {
         proto_error("%s", err);
-        fprintf(stderr, "usage: minifin-player --url URL|PATH [--start S] [--title T] [--sub FILE.srt] [--duration D]\n");
+        fprintf(stderr, "usage: minifin-player --url URL|PATH [--start S] [--title T] [--sub FILE.srt] [--duration D] [--aspect fit|fill]\n");
         return 2;
     }
     if (err[0]) plog("%s", err);

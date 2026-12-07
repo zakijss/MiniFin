@@ -50,6 +50,9 @@ type Settings struct {
 	Downloads string `json:"downloads,omitempty"`
 	// Player is "" (minifin-player when installed) or "ffplay".
 	Player string `json:"player,omitempty"`
+	// Aspect is "" (fit, with bars) or "fill" (the picture fills the
+	// screen, its edges cut off; minifin-player only).
+	Aspect string `json:"aspect,omitempty"`
 }
 
 func (s Settings) kbps() int {
@@ -199,6 +202,7 @@ func newApp(scr *ui.Screen, input <-chan ui.Event, dir string) *app {
 	}
 	a.pl = newPlayers(dir)
 	a.pl.force = a.cfg.Player
+	a.pl.aspect = a.cfg.Aspect
 	a.pend = &pending{path: filepath.Join(dir, "pending.json")}
 	return a
 }

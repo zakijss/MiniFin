@@ -43,7 +43,7 @@ int args_parse(int argc, char **argv, Args *a, char *err, size_t errlen)
         int known = !strcmp(name, "--url") || !strcmp(name, "--start") || !strcmp(name, "--title") ||
                     !strcmp(name, "--sub") || !strcmp(name, "--duration") || !strcmp(name, "--next") ||
                     !strcmp(name, "--prev") || !strcmp(name, "--audio") || !strcmp(name, "--audio-current") ||
-                    !strcmp(name, "--subs") || !strcmp(name, "--subs-current");
+                    !strcmp(name, "--subs") || !strcmp(name, "--subs-current") || !strcmp(name, "--aspect");
         if (!known) {
             /* Skip it, and its value if it has one that is not an option. */
             if (!eq && i + 1 < argc && strncmp(argv[i + 1], "--", 2) != 0) i++;
@@ -64,6 +64,7 @@ int args_parse(int argc, char **argv, Args *a, char *err, size_t errlen)
         else if (!strcmp(name, "--prev")) a->prev = *val ? val : NULL;
         else if (!strcmp(name, "--audio")) a->audio = *val ? val : NULL;
         else if (!strcmp(name, "--subs")) a->subs = *val ? val : NULL;
+        else if (!strcmp(name, "--aspect")) a->fill = !strcmp(val, "fill");
         else {
             double v;
             if (parse_num(val, &v) < 0) {

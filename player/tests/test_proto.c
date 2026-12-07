@@ -16,6 +16,13 @@ int main(void)
         CHECK_STR(a.title, "A \"film\"");
         CHECK_STR(a.sub, "/tmp/a.srt");
         CHECK(a.duration == 0);
+        CHECK(a.fill == 0);
+    }
+    {
+        char *v[] = { "p", "--url", "u", "--aspect", "fill" };
+        CHECK(args_parse(5, v, &a, err, sizeof err) == 0 && a.fill == 1);
+        char *w[] = { "p", "--url", "u", "--aspect=fit" };
+        CHECK(args_parse(4, w, &a, err, sizeof err) == 0 && a.fill == 0);
     }
     {
         char *v[] = { "p", "--url=/mnt/SDCARD/x.ts", "--start=7", "--offset", "600", "--duration=5400" };

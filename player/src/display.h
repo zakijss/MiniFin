@@ -20,6 +20,11 @@ int display_hw(const Display *d);
  * scaled to fit, centred. Allocates the staging surface. */
 int display_set_video(Display *d, int src_w, int src_h, double sar);
 void display_video_rect(const Display *d, int *x, int *y, int *w, int *h);
+/* Fill (call before display_set_video): the picture fills the screen and
+ * its edges are cut off instead of bars shown. display_crop says how much
+ * of the source's width and height shows (1: all of it). */
+void display_set_fill(Display *d, int on);
+void display_crop(const Display *d, double *kx, double *ky);
 
 /* With MI_GFX the picture is a YUV 4:2:2 surface (bytes Y0 V Y1 U, the
  * order the 2D engine reads as "YUV422") that GFX converts, scales and

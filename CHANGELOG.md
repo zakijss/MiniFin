@@ -6,6 +6,15 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Settings > Picture: Fill makes the picture fill the screen and cuts off its edges, so a 4:3 show stored in a 16:9 file (or a film with bars of its own) has no black frame round it. Fit, the default, shows the whole picture. It needs minifin-player; ffplay always fits. ([#1](https://github.com/zakijss/MiniFin/issues/1))
+
+### Fixed
+
+- Signing out when the card couldn't be written left the sign-in on the card while the app looked signed out. It now says it couldn't sign out.
+- An SSL error from a device whose clock is behind now says so and how to set it (MiniDeck 1.3.3).
+
 ## [1.3.0] - 2026-11-28
 
 ### Added

@@ -29,6 +29,8 @@ struct Display {
     /* hw: YUV 4:2:2 source */
     uint64_t src_phys;
     int src_stride, sx, sy, sw, sh;
+    int fill;      /* crop the picture to fill the screen */
+    double kx, ky; /* how much of the source's width and height shows */
     uint8_t *yuv;
     uint64_t yuv_phys;
     size_t yuv_cap;
@@ -129,6 +131,7 @@ Display *display_open(int hw)
     if (d->hw) MI_SYS_FlushInvCache(d->osd.px, (MI_U32)(d->W * d->H * 4));
     d->vw = d->W;
     d->vh = d->H;
+    d->kx = d->ky = 1;
     g_disp = d;
     plog("display: %dx%d line %d, %s", d->W, d->H, d->line, d->hw ? "MI_GFX" : "CPU");
     return d;
@@ -143,7 +146,14 @@ int display_set_video(Display *d, int src_w, int src_h, double sar)
     if (src_w <= 0 || src_h <= 0) return -1;
     if (!(sar > 0.1 && sar < 10)) sar = 1;
     dar = src_w * sar / src_h;
-    if (dar * d->H >= d->W) { /* wider than the screen: bars above and below */
+    d->kx = d->ky = 1;
+    if (d->fill) { /* the whole screen, the picture's middle */
+        double sdar = (double)d->W / d->H;
+        if (dar > sdar) d->kx = sdar / dar;
+        else d->ky = dar / sdar;
+        w = d->W;
+        h = d->H;
+    } else if (dar * d->H >= d->W) { /* wider than the screen: bars above and below */
         w = d->W;
         h = (int)(d->W / dar + 0.5);
     } else {
@@ -169,8 +179,16 @@ int display_set_video(Display *d, int src_w, int src_h, double sar)
         d->stage_cap = d->W * d->H * 4;
     }
     d->stage_len = need;
-    plog("display: video %dx%d sar %.3f -> %dx%d at %d,%d", src_w, src_h, sar, w, h, d->vx, d->vy);
+    plog("display: video %dx%d sar %.3f -> %dx%d at %d,%d, showing %.2f x %.2f", src_w, src_h, sar, w, h, d->vx, d->vy, d->kx, d->ky);
     return 0;
+}
+
+void display_set_fill(Display *d, int on) { d->fill = on; }
+
+void display_crop(const Display *d, double *kx, double *ky)
+{
+    *kx = d->kx;
+    *ky = d->ky;
 }
 
 void display_video_rect(const Display *d, int *x, int *y, int *w, int *h)
@@ -312,10 +330,13 @@ static void present_gfx(Display *d)
         src.u32Width = (MI_U32)(d->sx + d->sw);
         src.u32Height = (MI_U32)(d->sy + d->sh);
         src.u32Stride = (MI_U32)d->src_stride;
-        sr.s32Xpos = d->sx;
-        sr.s32Ypos = d->sy;
-        sr.u32Width = (MI_U32)d->sw;
-        sr.u32Height = (MI_U32)d->sh;
+        int cw = (int)(d->sw * d->kx) & ~1, ch = (int)(d->sh * d->ky) & ~1;
+        if (cw < 2) cw = d->sw;
+        if (ch < 2) ch = d->sh;
+        sr.s32Xpos = d->sx + (((d->sw - cw) / 2) & ~1); /* YUV 4:2:2: even x */
+        sr.s32Ypos = d->sy + (d->sh - ch) / 2;
+        sr.u32Width = (MI_U32)cw;
+        sr.u32Height = (MI_U32)ch;
         dr = flipped(d, d->vx, d->vy, d->vw, d->vh);
         opt.eRotate = E_MI_GFX_ROTATE_180;
         opt.eSrcDfbBldOp = E_MI_GFX_DFB_BLD_ONE;

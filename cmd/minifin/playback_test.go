@@ -142,6 +142,11 @@ exit 0
 	if strings.Join(ups, ",") != "31,31p,31,32.5,33" {
 		t.Fatalf("updates %v", ups)
 	}
+	pl.aspect = "fill" // Settings > Picture
+	pl.play(context.Background(), playRequest{URL: "http://127.0.0.1:9/v/a.ts"}, in, func(float64, bool) {})
+	if b, _ := os.ReadFile(argsFile); !strings.HasSuffix(strings.TrimSpace(string(b)), "--aspect\nfill") {
+		t.Fatalf("fill args %q", b)
+	}
 }
 
 // When minifin-player isn't there, or dies at once, ffplay plays, and the

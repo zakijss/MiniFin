@@ -772,6 +772,7 @@ int player_run(const Args *args)
         free(p);
         return 1;
     }
+    display_set_fill(p->disp, p->a.fill);
     /* loading screen */
     OsdState st;
     memset(&st, 0, sizeof st);

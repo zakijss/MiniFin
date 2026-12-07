@@ -28,6 +28,7 @@ import (
 //
 //	minifin-player --url http://127.0.0.1:PORT/v/ID.ts [--start S] [--title T] [--sub FILE.srt] [--duration D]
 //	    [--next TITLE] [--prev TITLE] [--audio A|B --audio-current I] [--subs Off|A --subs-current I]
+//	    [--aspect fill]
 //
 // The URL is always MiniFin's relay. The stream at that URL already begins
 // S seconds into the video (the server or the card started it there):
@@ -248,6 +249,7 @@ type players struct {
 	ffplay    string
 	ffplayDir string // ffplay runs from Onion's folder, as Onion runs it
 	force     string // "ffplay" uses ffplay even when minifin-player is there
+	aspect    string // Settings.Aspect, passed to minifin-player
 	// startWait: minifin-player failing within this time, before playing
 	// anything, counts as "couldn't start", and ffplay takes over.
 	startWait time.Duration
@@ -360,6 +362,9 @@ func (pl *players) runOwn(ctx context.Context, req playRequest, input <-chan ui.
 	}
 	if len(req.Subs) > 1 {
 		args = append(args, "--subs", trackList(req.Subs), "--subs-current", strconv.Itoa(req.SubsCur))
+	}
+	if pl.aspect == "fill" {
+		args = append(args, "--aspect", "fill")
 	}
 	cmd := exec.Command(pl.own, args...)
 	cmd.Env = playEnv(false)
