@@ -688,7 +688,9 @@ func (r *reporter) send(path string, pos float64, extra map[string]any) {
 	case r.queue <- func() {
 		if err := r.c.post(path, nil, b, nil); err != nil {
 			r.mu.Lock()
-			r.failed = r.failed || isOffline(err)
+			// a Stopped the server refused counts too, whatever the reason:
+			// it carries the resume point, which the caller then keeps
+			r.failed = r.failed || isOffline(err) || path == "/Sessions/Playing/Stopped"
 			r.mu.Unlock()
 			log.Printf("report %s: %v", path, err)
 		}

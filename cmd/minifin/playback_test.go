@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -553,5 +554,24 @@ while :; do sleep 0.05; done
 	a.play(f.byID["m3"], 40, -1, -1)
 	if body := <-got; body == nil || body["PositionTicks"].(float64) != 42*ticksPerSecond {
 		t.Fatalf("when stopPlayer returned, the server had %v", body)
+	}
+}
+
+// A Stopped report the server answers with an error didn't arrive, so the
+// caller keeps the resume point to send later.
+func TestReporterStoppedRefused(t *testing.T) {
+	testEnv(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/Sessions/Playing/Stopped" {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+	r := newReporter(NewClient(srv.URL, "tok", "user-1", "minifin-test"), streamPlan{ItemID: "m1", Audio: -1, Sub: -1}, "Transcode")
+	r.update(10, false)
+	if r.stop(600, false, 7920, false) {
+		t.Fatal("a refused Stopped was taken as sent")
 	}
 }
