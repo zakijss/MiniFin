@@ -46,6 +46,7 @@ func episodeCode(it Item) string {
 // the player, R2 and L2 go to the next or previous episode, and X and
 // SELECT pick other tracks (the video starts again where it was).
 func (a *app) play(it Item, start float64, audio, sub int) {
+	pushed := false // a page for an episode played on: the next replaces it
 	for {
 		prev, next := a.neighbours(it)
 		tr := tracksFor(it, audio, sub)
@@ -91,7 +92,13 @@ func (a *app) play(it Item, start float64, audio, sub int) {
 		}
 		audio, sub = pickStreams(it, nil, nil, a.cfg.Subtitles)
 		audio, sub = carryTracks(last, lastAudio, lastSub, it, audio, sub, a.cfg.Subtitles)
-		a.push(newDetail(a, it)) // B after it goes back where the user was
+		// B after it goes back where the user was, once, however many
+		// episodes played on
+		if pushed {
+			a.pop()
+		}
+		a.push(newDetail(a, it))
+		pushed = true
 	}
 }
 

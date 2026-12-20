@@ -292,3 +292,23 @@ esac
 		t.Fatalf("episode runs %q", got)
 	}
 }
+
+// However many episodes play on, B goes back once to where the user was.
+func TestNextEpisodeOneBack(t *testing.T) {
+	f := newFakeJellyfin(t)
+	a, _ := testApp(t, f)
+	old := nextWait
+	nextWait = 50 * time.Millisecond
+	defer func() { nextWait = old }()
+	a.pl.own = script(t, a.dir, "minifin-player", "echo 'pos 10'\necho 'end'\n")
+	home := newHome(a)
+	a.push(home)
+	a.play(f.byID["ep1"], 0, -1, -1) // ep1, then ep2 and ep3 on their own
+	if d, ok := a.top().(*detailPage); !ok || d.it.ID != "ep3" || len(a.stack) != 2 {
+		t.Fatalf("ends on %T with %d pages", a.top(), len(a.stack))
+	}
+	press(a, ui.B)
+	if a.top() != home {
+		t.Fatalf("B went to %T", a.top())
+	}
+}

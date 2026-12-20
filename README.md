@@ -33,7 +33,7 @@ The first start looks for servers (Jellyfin's discovery broadcast on the Wi-Fi, 
 - In a library, **L2**/**R2** jump to the previous or next letter, **Y** changes the order and **X** hides what you've watched.
 - On a video's page, **Left**/**Right** change the audio and subtitle tracks, **Y** shows the whole overview and **X** marks it watched or unwatched on the server (which clears where you were in it). **Y** does the same on a season's episodes, and **X** there downloads one.
 - On a show's page, **X** on a season downloads every episode you haven't watched, as many as the card has room for. On Downloads, **START** deletes the ones you've watched.
-- During the next-episode countdown, **A** plays it at once and **B** stops.
+- During the next-episode countdown, **A** plays it at once and **B** stops. After episodes that played on, **B** goes straight back to where you started.
 
 Videos play in minifin-player, MiniFin's own player, which uses the device's hardware decoder and can seek within a stream (the server starts a new transcode at that point). If it can't start, MiniFin uses Onion's ffplay and says so; the video's page shows which player played it last, in hardware or software. Picture-based subtitles (PGS, VobSub), and every subtitle under ffplay, are drawn into the picture by the server.
 
