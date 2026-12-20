@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"log"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -741,5 +743,27 @@ func TestSignedOutOnce(t *testing.T) {
 	a.signedOut()
 	if a.sec["token"] != "fresh" || a.offline {
 		t.Fatalf("a late answer undid the sign-in: token %q, offline %v", a.sec["token"], a.offline)
+	}
+}
+
+// Home shows at once at start, its rows loading, even when the server
+// takes its time to answer: nothing waits for the network first.
+func TestStartDoesNotWaitForServer(t *testing.T) {
+	f := newFakeJellyfin(t)
+	a, _ := testApp(t, f)
+	hang := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-hang }))
+	defer srv.Close()
+	defer close(hang)
+	a.c.SetLogin(srv.URL, f.token, "user-1")
+	t0 := time.Now()
+	a.start()
+	h, ok := a.top().(*homePage)
+	if !ok {
+		t.Fatalf("first page %T, want Home", a.top())
+	}
+	h.draw(a)
+	if d := time.Since(t0); d > time.Second || !h.busy() {
+		t.Fatalf("Home took %v, loading %v", d, h.busy())
 	}
 }
