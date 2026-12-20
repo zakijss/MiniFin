@@ -726,3 +726,20 @@ func TestCarryTracks(t *testing.T) {
 		t.Errorf("German audio became %d", a)
 	}
 }
+
+// Several requests that fail together with "signed out" are one sign-out:
+// the later ones don't ask again or drop a sign-in made since.
+func TestSignedOutOnce(t *testing.T) {
+	f := newFakeJellyfin(t)
+	a, in := testApp(t, f)
+	close(in) // every dialog is dismissed
+	a.signedOut()
+	if a.sec["token"] != "" || !a.offline {
+		t.Fatalf("first sign-out: token %q, offline %v", a.sec["token"], a.offline)
+	}
+	a.sec["token"], a.offline = "fresh", false
+	a.signedOut()
+	if a.sec["token"] != "fresh" || a.offline {
+		t.Fatalf("a late answer undid the sign-in: token %q, offline %v", a.sec["token"], a.offline)
+	}
+}

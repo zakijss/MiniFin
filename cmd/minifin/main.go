@@ -125,6 +125,9 @@ type page interface {
 type refresher interface{ refresh(a *app) }
 
 type app struct {
+	// signedOutAt is when the last sign-out was dealt with (see signedOut)
+	signedOutAt time.Time
+
 	scr   *ui.Screen
 	input <-chan ui.Event
 	dir   string
@@ -327,6 +330,12 @@ func (a *app) press(ev ui.Event) {
 
 // signedOut handles a token the server no longer takes: sign in again.
 func (a *app) signedOut() {
+	// Home's rows fail together: one notice, and the answers already on
+	// their way don't throw away the sign-in that followed it.
+	if time.Since(a.signedOutAt) < 10*time.Second {
+		return
+	}
+	defer func() { a.signedOutAt = time.Now() }()
 	a.sec["token"] = ""
 	a.c.SetLogin(a.cfg.Server, "", a.cfg.UserID)
 	a.scr.Notice(a.input, "Signed out", errSignedOut.Error())
