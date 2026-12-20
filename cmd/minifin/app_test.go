@@ -616,8 +616,8 @@ func TestSettings(t *testing.T) {
 	if strings.Contains(string(b), f.token) {
 		t.Fatal("the token is in settings.json")
 	}
-	if items := p.rows(a); items[len(items)-1].Label != "Appearance" {
-		t.Fatal("Settings don't end with Appearance")
+	if items := p.rows(a); items[len(items)-2].Label != "Appearance" || items[len(items)-1].Label != "Usage data" {
+		t.Fatal("Settings don't end with Appearance and Usage data")
 	}
 }
 

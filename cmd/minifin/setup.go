@@ -563,6 +563,7 @@ func (p *settingsPage) rows(a *app) []ui.Item {
 		quality, subs, aspect, where, player,
 		{Label: "Clear pictures", Sub: "Posters kept on the card; they download again", Icon: "cross", Value: "pictures"},
 		ui.AppearanceItem(),
+		ui.AnalyticsItem(appName),
 	}
 }
 
@@ -644,6 +645,8 @@ func (p *settingsPage) handle(a *app, ev ui.Event) bool {
 		default:
 			if it.Label == "Appearance" {
 				a.scr.Appearance(a.input)
+			} else if it.Label == "Usage data" {
+				a.scr.Analytics(a.input, appName)
 			}
 		}
 		return true

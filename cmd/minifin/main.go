@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -20,6 +21,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/zakijss/minideck/analytics"
 	"github.com/zakijss/minideck/appdir"
 	"github.com/zakijss/minideck/atomicfile"
 	"github.com/zakijss/minideck/cache"
@@ -159,14 +161,20 @@ func main() {
 	}
 	a := newApp(scr, ui.Input(), appdir.Dir())
 	a.onSignals()
+	analytics.Start(appName)
 	defer func() {
+		analytics.Close()
 		a.close()
 		a.scr.Close()
 		syncCard()
 	}()
+	scr.AskAnalytics(a.input, appName)
 	a.start()
 	a.run()
 }
+
+// appName is the app's name in usage data (see minideck/analytics).
+const appName = "MiniFin"
 
 // newApp sets the app up: settings, the token, the caches, the relay.
 func newApp(scr *ui.Screen, input <-chan ui.Event, dir string) *app {
@@ -271,6 +279,8 @@ func (a *app) later(fn func() func()) {
 func (a *app) run() {
 	for !a.quit && len(a.stack) > 0 {
 		p := a.top()
+		// the page's type names the screen: *main.settingsPage is "settings"
+		analytics.Screen(strings.TrimSuffix(strings.TrimPrefix(fmt.Sprintf("%T", p), "*main."), "Page"))
 		p.draw(a)
 		a.scr.Present()
 		var tick <-chan time.Time
