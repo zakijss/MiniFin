@@ -275,12 +275,17 @@ func downloadEpisodes(a *app, eps []Item) (string, string) {
 type searchPage struct {
 	query   string
 	items   []Item
+	total   int // how many the server has, len(items) at most once known
 	list    ui.List
 	loading bool
 	err     string
 	th      int
 	gen     int
 }
+
+// searchLimit is how many results are asked for at a time; more come as
+// the selection nears the end of the ones shown.
+const searchLimit = 60
 
 // newSearch asks for the words, then searches; nil when cancelled.
 func newSearch(a *app) page {
@@ -294,11 +299,17 @@ func newSearch(a *app) page {
 }
 
 func (p *searchPage) search(a *app) {
-	p.loading, p.err = true, ""
 	p.gen++
-	gen, q := p.gen, p.query
+	p.items, p.total, p.list = nil, 0, ui.List{}
+	p.fetch(a)
+}
+
+// fetch asks for the results after the ones shown.
+func (p *searchPage) fetch(a *app) {
+	p.loading, p.err = true, ""
+	gen, q, start := p.gen, p.query, len(p.items)
 	a.later(func() func() {
-		res, err := a.c.Items(Query{Search: q, Types: "Movie,Series,Episode", Recursive: true, SortBy: "SortName"}, 0, 60)
+		res, err := a.c.Items(Query{Search: q, Types: "Movie,Series,Episode", Recursive: true, SortBy: "SortName"}, start, searchLimit)
 		return func() {
 			if gen != p.gen {
 				return
@@ -309,10 +320,22 @@ func (p *searchPage) search(a *app) {
 				a.failed(err)
 				return
 			}
-			p.items = res.Items
-			p.list = ui.List{Items: itemRows(a, res.Items, &p.th, searchSub)}
+			p.items = append(p.items, res.Items...)
+			p.total = max(res.TotalRecordCount, len(p.items))
+			if len(res.Items) < searchLimit { // the last page, whatever the total said
+				p.total = len(p.items)
+			}
+			p.list.Items = append(p.list.Items, itemRows(a, res.Items, &p.th, searchSub)...)
 		}
 	})
+}
+
+// more fetches the next results when the selection is near the end of the
+// ones shown.
+func (p *searchPage) more(a *app) {
+	if !p.loading && len(p.items) < p.total && p.list.Sel >= len(p.items)-6 {
+		p.fetch(a)
+	}
 }
 
 // searchSub says what a result is: "Movie · 1999", "Episode · Show S1:E3".
@@ -340,15 +363,15 @@ func (p *searchPage) draw(a *app) {
 	s := a.scr
 	s.SetTicker("")
 	sub := `"` + p.query + `"`
-	if !p.loading && p.err == "" {
-		sub = plural(len(p.items), "result") + " for " + sub
+	if len(p.items) > 0 {
+		sub = plural(p.total, "result") + " for " + sub
 	}
 	top := s.StaticFrame("Search", sub, ui.Hint{Button: "A", Label: "Open"}, ui.Hint{Button: "X", Label: "New search"}, ui.Hint{Button: "B", Label: "Back"})
 	area := listArea(top)
 	switch {
-	case p.loading:
+	case p.loading && len(p.items) == 0:
 		drawLoading(s, area, "Searching")
-	case p.err != "":
+	case p.err != "" && len(p.items) == 0:
 		drawMessage(s, area, p.err, ui.Muted)
 	case len(p.items) == 0:
 		drawMessage(s, area, "Nothing matches. X searches again.", ui.Muted)
@@ -372,7 +395,9 @@ func (p *searchPage) handle(a *app, ev ui.Event) bool {
 		}
 		return true
 	}
-	return p.list.Handle(ev)
+	used := p.list.Handle(ev)
+	p.more(a)
+	return used
 }
 
 // ---- downloads ----

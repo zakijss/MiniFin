@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -765,5 +766,38 @@ func TestStartDoesNotWaitForServer(t *testing.T) {
 	h.draw(a)
 	if d := time.Since(t0); d > time.Second || !h.busy() {
 		t.Fatalf("Home took %v, loading %v", d, h.busy())
+	}
+}
+
+// Search results past the first page come as the selection nears the end.
+func TestSearchPages(t *testing.T) {
+	f := newFakeJellyfin(t)
+	a, _ := testApp(t, f)
+	var lib []Item
+	for i := range 130 {
+		lib = append(lib, Item{ID: fmt.Sprintf("x%03d", i), Name: fmt.Sprintf("Signal %03d", i), SortName: fmt.Sprintf("signal %03d", i), Type: "Movie"})
+	}
+	f.setLibrary(lib)
+	p := &searchPage{query: "signal", th: 44}
+	p.search(a)
+	a.push(p)
+	a.pump(t, func() bool { return !p.loading })
+	if len(p.items) != searchLimit || p.total != 130 {
+		t.Fatalf("first page: %d of %d", len(p.items), p.total)
+	}
+	for len(p.items) < 130 {
+		p.list.Sel = len(p.list.Items) - 2
+		p.handle(a, ui.Event{Button: ui.Down, Pressed: true})
+		if !p.loading {
+			t.Fatalf("no next page at %d", len(p.items))
+		}
+		a.pump(t, func() bool { return !p.loading })
+	}
+	if len(p.list.Items) != 130 || p.items[129].ID != "x129" {
+		t.Fatalf("rows %d, last %s", len(p.list.Items), p.items[129].ID)
+	}
+	p.handle(a, ui.Event{Button: ui.Down, Pressed: true})
+	if p.loading {
+		t.Fatal("asked past the last result")
 	}
 }

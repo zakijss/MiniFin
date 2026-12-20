@@ -29,7 +29,7 @@ Needs a Miyoo Mini Plus on Onion OS 4.4, with Wi-Fi, and a Jellyfin server, 10.9
 The first start looks for servers (Jellyfin's discovery broadcast on the Wi-Fi, and port 8096, or HTTPS on 443, 8920 and 8084, on each tailnet device) and signs in; you can also pick a tailnet device or type the address. A user name and password work too.
 
 - **A** opens, **B** goes back, **START** on Home opens Settings and **MENU** quits.
-- On Home, **Y** reloads the rails and **X** searches.
+- On Home, **Y** reloads the rails and **X** searches. Search shows 60 results at first and loads more as you scroll to the end.
 - In a library, **L2**/**R2** jump to the previous or next letter, **Y** changes the order and **X** hides what you've watched.
 - On a video's page, **Left**/**Right** change the audio and subtitle tracks, **Y** shows the whole overview and **X** marks it watched or unwatched on the server (which clears where you were in it). **Y** does the same on a season's episodes, and **X** there downloads one.
 - On a show's page, **X** on a season downloads every episode you haven't watched, as many as the card has room for. On Downloads, **START** deletes the ones you've watched.
