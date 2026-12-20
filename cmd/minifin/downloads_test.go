@@ -411,3 +411,15 @@ func hasHint(hints []ui.Hint, button, label string) bool {
 	}
 	return false
 }
+
+// A download added after Streaming quality changes in Settings is at the
+// new quality.
+func TestDownloadUsesNewQuality(t *testing.T) {
+	f := newFakeJellyfin(t)
+	a, _ := testApp(t, f)
+	a.cfg.VideoKbps = videoRates[0]
+	a.dl.Add(shortItem())
+	if dl, _ := a.dl.Get("m3"); dl.Kbps != videoRates[0] {
+		t.Fatalf("download at %d kbit/s, want %d", dl.Kbps, videoRates[0])
+	}
+}

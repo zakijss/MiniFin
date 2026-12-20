@@ -56,7 +56,7 @@ In ffplay, **A** pauses and **B** or **MENU** stops.
 
 </details>
 
-**Settings** has the streaming quality, the subtitle default, where downloads go (the app folder or `Videos/MiniFin` on the card), the player, clearing the cached posters, and **Appearance** for every MiniDeck app.
+**Settings** has the streaming quality (downloads added after a change use the new one), the subtitle default, where downloads go (the app folder or `Videos/MiniFin` on the card), the player, clearing the cached posters, and **Appearance** for every MiniDeck app.
 
 ## Privacy
 

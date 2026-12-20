@@ -200,7 +200,8 @@ func newApp(scr *ui.Screen, input <-chan ui.Event, dir string) *app {
 	a.img = newImages(func(ctx context.Context, k imgKey) ([]byte, error) {
 		return a.c.fetch(ctx, a.c.ImageURL(k.id, k.kind, k.tag, k.w, k.h), 4<<20)
 	}, disk, a.poke)
-	a.dl = openDownloads(a.cfg.downloadDir(dir), a.c, a.cfg.kbps)
+	// the quality is read at each Add: Settings changes it
+	a.dl = openDownloads(a.cfg.downloadDir(dir), a.c, func() int { return a.cfg.kbps() })
 	if a.cfg.Downloads == "videos" { // the app folder's downloads still play
 		a.dl.SetDir(filepath.Join(dir, "downloads"))
 		a.dl.SetDir(videosDir)
