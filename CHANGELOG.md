@@ -6,6 +6,19 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Usage data, off unless you turn it on: asked once on first run, with a row in Settings to change it. When on, it sends a random install ID, the app's name and version, the device model and Onion version, and which screens you open and for how long. The data passes through Cloudflare; the server keeps the country and not your address. The README's Privacy section says the same.
+- An About screen (Settings) with the release, device, Onion version and free memory.
+- Search goes past the first 60 results; more load as you scroll to the end.
+
+### Fixed
+
+- Downloads added after changing Streaming quality use the new quality.
+- B after episodes played on goes back once, to where you started.
+- A Stopped report the server refuses keeps the resume point to send later.
+- One Signed out notice when several requests fail together, and late answers keep the new sign-in.
+
 ## [1.4.0] - 2026-12-07
 
 ### Added
